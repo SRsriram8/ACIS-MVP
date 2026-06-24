@@ -21,3 +21,11 @@ Events from deception systems enter `/api/events`, are normalized into `events`,
 - `incidents`: severity, score, reasons, recommended response.
 - `responses`: safe defensive action audit trail.
 - `reports`: generated JSON/Markdown report artifacts.
+
+## Live fanout
+
+After event persistence and scoring, the backend publishes a best-effort JSON notification to Redis channel `acis.events`. Redis failure is intentionally non-fatal so telemetry ingestion remains durable through PostgreSQL.
+
+## Cowrie forwarding
+
+Cowrie writes JSON logs to `honeypots/cowrie/output/cowrie.json`. The `cowrie-forwarder` service tails that file, removes no evidence, normalizes records, and sends the resulting schema to the backend ingestion API.

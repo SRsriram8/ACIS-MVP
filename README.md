@@ -36,3 +36,20 @@ This project intentionally avoids offensive counterattack behavior. Response act
 ## Resume description
 
 Built a Dockerized deception-driven cyber defense MVP with FastAPI telemetry ingestion, Cowrie and fake web honeypot integrations, SQLAlchemy incident correlation, ML-assisted threat scoring, safe response automation, Markdown/JSON incident reporting, and a Streamlit analyst dashboard.
+
+## Cowrie forwarding
+
+Docker Compose includes a `cowrie-forwarder` service that tails `honeypots/cowrie/output/cowrie.json`, normalizes Cowrie JSON events, and posts them to `/api/events`. You can also run it manually:
+
+```bash
+BACKEND_URL=http://localhost:8000 python scripts/forward_cowrie_json.py --file honeypots/cowrie/output/cowrie.json
+```
+
+## Database migrations
+
+The backend can initialize tables automatically for a demo, and an Alembic baseline migration is included for production-style schema management:
+
+```bash
+cd backend
+DATABASE_URL=postgresql+psycopg2://acis:acis_password@localhost:5432/acis alembic upgrade head
+```

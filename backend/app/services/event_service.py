@@ -4,6 +4,7 @@ from app.models import AttackerProfile, Event, Incident, Session
 from app.schemas import EventIn
 from app.detection.ml_inference import classify_text
 from app.detection.rules import score_events
+from app.services.live_stream import publish_event
 
 def ingest_event(db: DBSession, payload: EventIn) -> tuple[Event, object, Incident | None]:
     sid = payload.session_id or f"{payload.source_system}:{payload.attacker_ip}"
@@ -31,4 +32,5 @@ def ingest_event(db: DBSession, payload: EventIn) -> tuple[Event, object, Incide
             incident = Incident(session_id=sid, attacker_ip=payload.attacker_ip, source_system=payload.source_system, severity=score.severity, score=score.score, title="Suspicious activity in deception environment", summary=summary, reasons=score.reasons, recommended_response=score.recommended_response)
             db.add(incident)
     db.commit(); db.refresh(event)
+    publish_event({"event_id": event.id, "session_id": sid, "attacker_ip": payload.attacker_ip, "event_type": payload.event_type, "score": score.score, "severity": score.severity})
     return event, score, incident

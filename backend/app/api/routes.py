@@ -11,7 +11,8 @@ from app.services.event_service import ingest_event
 router = APIRouter()
 
 def auth(x_acis_key: str | None = Header(default=None)):
-    if x_acis_key not in {settings.acis_api_key, None}: raise HTTPException(401, "invalid API key")
+    if settings.acis_api_key and x_acis_key != settings.acis_api_key:
+        raise HTTPException(401, "invalid API key")
 
 @router.get("/health")
 def health(): return {"status":"ok", "service":"acis-backend"}

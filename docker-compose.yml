@@ -27,6 +27,12 @@ services:
     image: cowrie/cowrie:latest
     ports: ["2222:2222"]
     volumes: ["./honeypots/cowrie/cowrie.cfg:/cowrie/cowrie-git/etc/cowrie.cfg", "./honeypots/cowrie/output:/cowrie/cowrie-git/var/log/cowrie"]
+  cowrie-forwarder:
+    build: ./backend
+    env_file: .env.example
+    command: ["python", "/app/scripts/forward_cowrie_json.py", "--file", "/cowrie-output/cowrie.json"]
+    volumes: ["./scripts:/app/scripts:ro", "./honeypots/cowrie/output:/cowrie-output:ro"]
+    depends_on: [backend, cowrie]
   dashboard:
     build: ./dashboard
     environment:
