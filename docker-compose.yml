@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-acis}
+      POSTGRES_USER: ${POSTGRES_USER:-acis}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-acis_password}
+    ports: ["5432:5432"]
+    volumes: ["postgres_data:/var/lib/postgresql/data"]
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+  backend:
+    build: ./backend
+    env_file: .env.example
+    ports: ["8000:8000"]
+    volumes: ["./reports/generated:/app/reports/generated", "./data:/data"]
+    depends_on: [postgres, redis]
+  fake-web:
+    build: ./honeypots/fake_web
+    environment:
+      BACKEND_URL: http://backend:8000
+      ACIS_API_KEY: ${ACIS_API_KEY:-dev-acis-key}
+    ports: ["8080:8080"]
+    depends_on: [backend]
+  cowrie:
+    image: cowrie/cowrie:latest
+    ports: ["2222:2222"]
+    volumes: ["./honeypots/cowrie/cowrie.cfg:/cowrie/cowrie-git/etc/cowrie.cfg", "./honeypots/cowrie/output:/cowrie/cowrie-git/var/log/cowrie"]
+  cowrie-forwarder:
+    build: ./backend
+    env_file: .env.example
+    command: ["python", "/app/scripts/forward_cowrie_json.py", "--file", "/cowrie-output/cowrie.json"]
+    volumes: ["./scripts:/app/scripts:ro", "./honeypots/cowrie/output:/cowrie-output:ro"]
+    depends_on: [backend, cowrie]
+  dashboard:
+    build: ./dashboard
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports: ["8501:8501"]
+    depends_on: [backend]
+volumes:
+  postgres_data:
